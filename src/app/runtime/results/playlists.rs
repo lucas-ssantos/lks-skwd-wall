@@ -37,10 +37,41 @@ impl App {
         &mut self,
         result: crate::contracts::daemon::PlaylistListResult,
     ) {
+        if !self.daemon.startup_playlist_filter_checked {
+            self.daemon.startup_playlist_filter_checked = true;
+            if self.library_session.playlist_filter.is_none()
+                && let Some((id, name)) = startup_active_playlist(&result)
+            {
+                self.call_tracked(
+                    "playlist.members",
+                    json!({"id": id}),
+                    Pending::StartupPlaylistMembers { id, name },
+                );
+            }
+        }
         if let Some(rows) = result.playlists {
             self.daemon.weather_playlists = rows;
             self.retick();
         }
+    }
+
+    pub(super) fn on_startup_playlist_members(
+        &mut self,
+        id: i64,
+        name: String,
+        result: crate::contracts::daemon::PlaylistMembersResult,
+    ) {
+        if result.id != Some(id)
+            || self.panels.playlists.is_some()
+            || self.library_session.playlist_filter.is_some()
+        {
+            return;
+        }
+        let Some(members) = result.members else { return };
+        let keys = members.into_iter().filter_map(|member| member.key).collect();
+        self.library_session.playlist_filter = Some((id, name, keys));
+        self.refilter();
+        self.retick();
     }
 
     pub(super) fn on_pl_members(
@@ -138,4 +169,20 @@ impl App {
         }
         self.retick();
     }
+}
+
+fn startup_active_playlist(
+    result: &crate::contracts::daemon::PlaylistListResult,
+) -> Option<(i64, String)> {
+    let assignments = result.assignments.as_ref()?;
+    let id = assignments
+        .iter()
+        .find(|assignment| assignment.output == "*")
+        .map(|assignment| assignment.id)
+        .or_else(|| {
+            let id = assignments.first()?.id;
+            assignments.iter().all(|assignment| assignment.id == id).then_some(id)
+        })?;
+    let name = result.playlists.as_ref()?.iter().find(|playlist| playlist.id == id)?.name.clone();
+    Some((id, name))
 }

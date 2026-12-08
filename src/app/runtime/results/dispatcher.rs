@@ -89,6 +89,9 @@ impl App {
                 }
             }
             Pending::WeatherAction => self.weather_action_error(&err),
+            Pending::StartupPlaylistMembers { id, .. } => {
+                warn!("failed to load startup playlist {id} members: {err}");
+            }
             Pending::DrawingStatus | Pending::DrawingAction => {
                 self.show_toast(
                     crate::i18n::tr_args!(crate::app::constants::DRAWING_ERROR, error => err),
@@ -664,6 +667,15 @@ impl App {
                 result,
                 crate::infrastructure::rpc_results::decode_playlist_list,
             )),
+            Pending::StartupPlaylistMembers { id, name } => self.on_startup_playlist_members(
+                id,
+                name,
+                decoded!(
+                    "playlist.members",
+                    result,
+                    crate::infrastructure::rpc_results::decode_playlist_members,
+                ),
+            ),
             Pending::ResetThumbnail { .. } => {
                 let scheduled = decoded!(
                     "wall.reset_thumbnail",

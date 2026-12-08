@@ -45,6 +45,79 @@ fn member_request(app: &App) -> u64 {
         .unwrap()
 }
 
+fn startup_member_request(app: &App) -> u64 {
+    app.daemon
+        .pending
+        .iter()
+        .find_map(|(&id, pending)| {
+            matches!(pending, Pending::StartupPlaylistMembers { .. }).then_some(id)
+        })
+        .unwrap()
+}
+
+fn connect_with_walls(app: &mut App, walls: &[Value]) -> u64 {
+    let list_id = app.daemon.client.call("wall.list", json!({"favourites": false}));
+    app.handle_ipc(crate::infrastructure::ipc::IpcMsg::Connected { list_id });
+    respond(app, list_id, json!({"wallpapers": walls}));
+    app.daemon
+        .pending
+        .iter()
+        .find_map(|(&id, pending)| matches!(pending, Pending::WeatherPlaylists).then_some(id))
+        .unwrap()
+}
+
+#[test]
+fn startup_filters_library_to_the_active_global_playlist() {
+    let mut app = test_app();
+    let playlist_list_id = connect_with_walls(
+        &mut app,
+        &[static_wall("inside.png", 1), static_wall("outside.png", 2)],
+    );
+    respond(
+        &mut app,
+        playlist_list_id,
+        json!({
+            "playlists": [{"id": 7, "name": "Active", "kind": "curated"}],
+            "assign": [{"output": "*", "id": 7}, {"output": "DP-1", "id": 42}]
+        }),
+    );
+    let members_id = startup_member_request(&app);
+    respond(&mut app, members_id, json!({"id": 7, "members": [{"key": "static:inside.png"}]}));
+
+    assert_eq!(filtered_names(&app), ["inside.png"]);
+    assert_eq!(app.library_session.playlist_filter.as_ref().unwrap().0, 7);
+    assert!(!drain_calls(&app).iter().any(|(method, _)| {
+        matches!(method.as_str(), "playlist.assign" | "wall.playlist.next" | "wall.apply")
+    }));
+}
+
+#[test]
+fn startup_does_not_guess_between_different_output_playlists() {
+    let mut app = test_app();
+    let playlist_list_id =
+        connect_with_walls(&mut app, &[static_wall("one.png", 1), static_wall("two.png", 2)]);
+    respond(
+        &mut app,
+        playlist_list_id,
+        json!({
+            "playlists": [
+                {"id": 7, "name": "First", "kind": "curated"},
+                {"id": 42, "name": "Second", "kind": "curated"}
+            ],
+            "assign": [{"output": "DP-1", "id": 7}, {"output": "DP-2", "id": 42}]
+        }),
+    );
+
+    assert!(app.library_session.playlist_filter.is_none());
+    assert_eq!(app.library_session.filtered.len(), 2);
+    assert!(
+        !app.daemon
+            .pending
+            .values()
+            .any(|pending| { matches!(pending, Pending::StartupPlaylistMembers { .. }) })
+    );
+}
+
 #[test]
 fn playlist_picker_filters_members_without_starting_playback() {
     use crate::frontend::playlists::PlMsg;

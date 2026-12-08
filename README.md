@@ -1,3 +1,5 @@
+> **Personal copy:** This repository is a personal copy of Skwd-wall, originally published by [liixini](https://github.com/liixini), with my own changes. The original project and upstream work remain credited to liixini.
+
 <img width="2800" height="1640" alt="Skwd wall cover" src="https://github.com/user-attachments/assets/2d95a1ae-ab01-433a-a21a-57d07a2ccc76" />
 
 <div align="center">
@@ -110,7 +112,7 @@ So what about that performance claim? Don't take my word for it, I come with cha
 - Browses Steam Workshop, Wallhaven, YouTube and Bing Daily from inside the picker.
 - Applies different wallpapers, placement and audio to each display independently.
 - Can lock displays against schedules and random changes.
-- Builds manual or filtered playlists, with shuffle, sequential playback and separate display assignments.
+- Builds manual or filtered playlists, with shuffle, sequential playback and separate display assignments. Assign a playlist to `*` to use one shared rotation on every display; that global assignment takes precedence over per-display assignments.
 - Runs absurdly specific schedules using time, date, sunrise, sunset, weather, battery, power and connected displays, combined with full conditional logic using ANY, ALL or OR and nestled groups.
 - Pins wallpapers to individual Niri, Hyprland and KWin workspaces. Configuration only for now so WIP!
 - Derives desktop colours from the wallpaper using Iris, Matugen, Wallust, Pywal, Caelestia, Noctalia, DMS or end-4... yeah um, I went a bit crazy.
@@ -350,12 +352,19 @@ skwd-wall-v2
 
 </Details>
 
-### Debian, Ubuntu, Linux Mint etc - WIP
+### Debian, Ubuntu, Linux Mint etc - local packages
 
 <Details>
 <Summary>Debian-based</Summary>
 
-Debian binaries (.deb) are now part of the build, but I am in the progress of setting up a repository for easy updates.
+Build the four application packages and the `skwd-suite` metapackage from the sibling repositories:
+
+```sh
+cd ../lks-skwd-deck
+./scripts/package-suite-debs.sh
+```
+
+The script prints the output directory and the `apt install` command. Install the generated `.deb` files together so APT can resolve the suite's local dependencies. Once the packages are published in an APT repository, installing `skwd-suite` alone will install all four applications.
 
 </Details>
 

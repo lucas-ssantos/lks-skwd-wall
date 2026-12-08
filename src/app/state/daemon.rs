@@ -96,6 +96,10 @@ pub(crate) enum Pending {
     DrawingStatus,
     DrawingAction,
     WeatherPlaylists,
+    StartupPlaylistMembers {
+        id: i64,
+        name: String,
+    },
     SceneProperties {
         we_id: String,
         revision: u64,
@@ -132,6 +136,7 @@ pub(crate) struct DaemonState {
     pub(crate) pending: HashMap<u64, Pending>,
     pub(crate) connected: bool,
     pub(crate) ever_connected: bool,
+    pub(crate) startup_playlist_filter_checked: bool,
     pub(crate) library_load: LibraryLoad,
     pub(crate) diagnostic: String,
     pub(crate) effect_definitions: Vec<crate::domain::effects::EffectDefinition>,
@@ -177,6 +182,7 @@ impl DaemonState {
             pending: HashMap::new(),
             connected: false,
             ever_connected: false,
+            startup_playlist_filter_checked: false,
             library_load: LibraryLoad::Loading,
             diagnostic: String::from("walld: connecting..."),
             effect_definitions: Vec::new(),
