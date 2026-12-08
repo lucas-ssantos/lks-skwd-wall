@@ -1,4 +1,4 @@
-> **Personal copy:** This repository is a personal copy of Skwd-wall, originally published by [liixini](https://github.com/liixini), with my own changes. The original project and upstream work remain credited to liixini.
+> **Personal fork:** This is a personal fork of Skwd-wall, originally published by [liixini](https://github.com/liixini). My changes make the picker open showing wallpapers from the active playlist instead of the full library. If displays have different playlist assignments, it avoids arbitrarily choosing one. The original project and upstream work remain credited to liixini.
 
 <img width="2800" height="1640" alt="Skwd wall cover" src="https://github.com/user-attachments/assets/2d95a1ae-ab01-433a-a21a-57d07a2ccc76" />
 
